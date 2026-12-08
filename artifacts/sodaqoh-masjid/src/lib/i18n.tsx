@@ -10,7 +10,7 @@ const ENUMS: Record<string, [string, string]> = {
   event: ["Special Event", "Acara Khusus"],
   // packaging
   reusable: ["Reusable / Mosque Plates", "Wadah Pakai Ulang / Piring Masjid"],
-  biodegradable: ["Biodegradable / Paper Box", "Biodegradable / Kotak Kertas"],
+  biodegradable: ["Biodegradable / Paper Box", "Ramah Lingkungan / Kotak Kertas"],
   plastic: ["Single-Use Plastic", "Plastik Sekali Pakai"],
   // delivery
   pledged: ["Pledged", "Dijanjikan"],

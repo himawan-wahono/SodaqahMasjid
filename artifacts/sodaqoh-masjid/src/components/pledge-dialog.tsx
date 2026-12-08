@@ -46,13 +46,16 @@ export function PledgeDialog({ session, onClose }: { session: Session | null; on
       setPortions(String(Math.min(10, Math.max(1, session.portionsRemaining || 1))));
     }
   }, [session]);
-  useEffect(() => {
-    if (cc && !phone) setPhone(cc);
-  }, [cc, phone]);
-
   const submit = () => {
     if (!session) return;
-    const digits = phone.replace(/\D/g, "");
+    let digits = phone.replace(/\D/g, "");
+    if (cc) {
+      // Accept either a local number (0812...) or a pasted full number (+62...),
+      // but send exactly one country prefix to the API.
+      if (digits.startsWith(cc)) digits = digits.slice(cc.length);
+      digits = digits.replace(/^0+/, "");
+      digits = `${cc}${digits}`;
+    }
     if (!name.trim() || !menu.trim() || digits.length < 8) {
       toast({ title: L("Please complete your name, WhatsApp and menu", "Lengkapi nama, WhatsApp dan menu"), variant: "destructive" });
       return;
@@ -93,9 +96,9 @@ export function PledgeDialog({ session, onClose }: { session: Session | null; on
                   <Label>{L("WhatsApp number", "Nomor WhatsApp")}</Label>
                   <div className="flex gap-2">
                     <div className="h-9 px-3 rounded-md border border-input bg-muted flex items-center text-sm font-semibold tnum">+{cc || "··"}</div>
-                    <Input inputMode="tel" value={phone} onChange={(x) => setPhone(x.target.value)} placeholder={cc ? `${cc}81234567890` : "6281234567890"} data-testid="input-whatsapp" />
+                    <Input inputMode="tel" value={phone} onChange={(x) => setPhone(x.target.value)} placeholder={cc ? "81234567890" : "6281234567890"} data-testid="input-whatsapp" />
                   </div>
-                  <p className="text-xs text-muted-foreground flex items-center gap-1"><ShieldCheck className="h-3 w-3" />{L("Include country code. Only the Takmir sees this number.", "Sertakan kode negara. Hanya Takmir yang dapat melihat nomor ini.")}</p>
+                  <p className="text-xs text-muted-foreground flex items-center gap-1"><ShieldCheck className="h-3 w-3" />{L(cc ? "Enter the number without the country code. Only the Takmir sees it." : "Include country code. Only the Takmir sees this number.", cc ? "Masukkan nomor tanpa kode negara. Hanya Takmir yang dapat melihat nomor ini." : "Sertakan kode negara. Hanya Takmir yang dapat melihat nomor ini.")}</p>
                 </div>
                 <label className="flex items-center gap-2 text-sm cursor-pointer">
                   <Checkbox checked={optIn} onCheckedChange={(v) => setOptIn(v === true)} data-testid="checkbox-optin" />

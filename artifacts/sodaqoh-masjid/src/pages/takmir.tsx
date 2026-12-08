@@ -15,6 +15,18 @@ import { ListSkeleton, Segmented } from "@/components/shared";
 import { TakmirDashboard } from "@/components/takmir/dashboard";
 import { Field, PRAYER_METHODS } from "@/components/takmir/common";
 
+function indonesiaTimezone(city: string): string {
+  const c = city.trim().toLocaleLowerCase("id-ID");
+  const east = ["jayapura", "manokwari", "sorong", "timika", "merauke", "ambon", "ternate", "tidore"];
+  const central = [
+    "denpasar", "bali", "mataram", "lombok", "makassar", "ujung pandang", "manado",
+    "palu", "kendari", "gorontalo", "banjarmasin", "balikpapan", "samarinda", "tarakan",
+  ];
+  if (east.some((name) => c.includes(name))) return "Asia/Jayapura";
+  if (central.some((name) => c.includes(name))) return "Asia/Makassar";
+  return "Asia/Jakarta";
+}
+
 export default function TakmirPage() {
   const me = useGetMe({ query: { queryKey: getGetMeQueryKey() } });
   if (me.isLoading) return <ListSkeleton n={2} h="h-64" />;
@@ -88,6 +100,22 @@ function RegisterCard() {
   const after = useAfterAuth();
   const [f, setF] = useState({ name: "", email: "", password: "", whatsapp: "", mName: "", country: "Indonesia", city: "", address: "", lat: "", lng: "", tz: "Asia/Jakarta", method: "Kemenag" as PrayerMethod });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  const setCountry = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const country = e.target.value;
+    setF((prev) => ({
+      ...prev,
+      country,
+      tz: country.trim().toLowerCase() === "indonesia" ? indonesiaTimezone(prev.city) : prev.tz,
+    }));
+  };
+  const setCity = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const city = e.target.value;
+    setF((prev) => ({
+      ...prev,
+      city,
+      ...(prev.country.trim().toLowerCase() === "indonesia" ? { tz: indonesiaTimezone(city) } : {}),
+    }));
+  };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     reg.mutate({ data: { name: f.name, email: f.email, password: f.password, whatsapp: f.whatsapp || undefined, mosque: { name: f.mName, country: f.country, city: f.city, address: f.address, latitude: Number(f.lat), longitude: Number(f.lng), timezone: f.tz, prayerMethod: f.method } } }, { onSuccess: (u) => after.ok(u.name), onError: after.fail });
@@ -107,8 +135,8 @@ function RegisterCard() {
         <div className="flex items-center gap-2 font-display text-xl font-semibold mb-3"><Building2 className="h-5 w-5 text-accent" />{L("Mosque profile", "Profil masjid")}</div>
         <div className="grid sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2"><Field label={L("Mosque name", "Nama masjid")}><Input required value={f.mName} onChange={set("mName")} data-testid="input-reg-mosque" /></Field></div>
-          <Field label={L("Country", "Negara")}><Input required value={f.country} onChange={set("country")} data-testid="input-reg-country" /></Field>
-          <Field label={L("City", "Kota")}><Input required value={f.city} onChange={set("city")} data-testid="input-reg-city" /></Field>
+          <Field label={L("Country", "Negara")}><Input required value={f.country} onChange={setCountry} data-testid="input-reg-country" /></Field>
+          <Field label={L("City", "Kota")}><Input required value={f.city} onChange={setCity} data-testid="input-reg-city" /></Field>
           <div className="sm:col-span-2"><Field label={L("Address", "Alamat")}><Input required value={f.address} onChange={set("address")} data-testid="input-reg-address" /></Field></div>
           <Field label="Latitude"><Input required type="number" step="any" value={f.lat} onChange={set("lat")} data-testid="input-reg-lat" /></Field>
           <Field label="Longitude"><Input required type="number" step="any" value={f.lng} onChange={set("lng")} data-testid="input-reg-lng" /></Field>

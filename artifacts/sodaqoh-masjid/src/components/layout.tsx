@@ -10,6 +10,7 @@ import { ClaimDialog } from "@/components/surplus";
 import { cn } from "@/lib/utils";
 
 function Logo() {
+  const { L } = useI18n();
   return (
     <Link href="/" className="flex items-center gap-2.5 shrink-0" data-testid="link-home">
       <svg viewBox="0 0 40 40" className="h-9 w-9">
@@ -20,7 +21,7 @@ function Logo() {
       </svg>
       <div className="leading-none">
         <div className="font-display text-[19px] font-semibold text-primary">Sodaqoh<span className="text-accent">Masjid</span></div>
-        <div className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground mt-0.5">zero-waste sadaqah</div>
+        <div className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground mt-0.5">{L("zero-waste sadaqah", "sedekah masjid nol sampah")}</div>
       </div>
     </Link>
   );
@@ -97,6 +98,7 @@ function BannerInner({ a, onClaim, more, L, pl }: { a: SurplusAlert; onClaim: (a
 export function Layout({ children }: { children: ReactNode }) {
   const [loc] = useLocation();
   const nav = useNav();
+  const { L } = useI18n();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [loc]);
@@ -124,7 +126,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {children}
       </motion.main>
       <footer className="hidden sm:block border-t border-border/70 py-6 text-center text-xs text-muted-foreground">
-        SodaqohMasjid — <span className="font-display italic">feed the jamaah, waste nothing.</span>
+        SodaqohMasjid — <span className="font-display italic">{L("feed the jamaah, waste nothing.", "beri makan jamaah, jangan sisakan sampah.")}</span>
       </footer>
       <nav className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-card/95 backdrop-blur-md border-t border-border pb-[env(safe-area-inset-bottom)]">
         <div className="grid grid-cols-5">

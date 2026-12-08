@@ -525,6 +525,7 @@ export async function seedIfEmpty(): Promise<void> {
   const [{ n }] = (await db.select({ n: sql<number>`count(*)::int` }).from(mosquesTable)) as [{ n: number }];
   if (n > 0) {
     await topUpDemo();
+    await ensureMalangMosque();
     return;
   }
   logger.info("Seeding SodaqohMasjid demo data (relative dates)");
@@ -683,7 +684,89 @@ export async function seedIfEmpty(): Promise<void> {
       createdAt: p.createdAt,
     });
   }
+  await ensureMalangMosque();
   logger.info("Seed complete");
+}
+
+/**
+ * Keep the Malang mosque's coordinates and timezone correct even when the
+ * database was seeded before this record existed or was imported incorrectly.
+ */
+async function ensureMalangMosque(): Promise<void> {
+  const all = await db.select().from(mosquesTable);
+  let mosque = all.find(
+    (m) => m.city.toLowerCase().includes("malang") && m.name.toLowerCase().includes("al mukmin"),
+  );
+  if (!mosque) {
+    const [created] = await db
+      .insert(mosquesTable)
+      .values({
+        slug: "masjid-al-mukmin-malang",
+        name: "Masjid Al Mukmin Malang",
+        country: "Indonesia",
+        city: "Malang",
+        address: "Malang, Jawa Timur, Indonesia",
+        latitude: -7.9666,
+        longitude: 112.6326,
+        timezone: "Asia/Jakarta",
+        prayerMethod: "Kemenag",
+        inviteCode: generateInviteCode(),
+        isVerified: true,
+        whatsappGroupName: "Takmir Masjid Al Mukmin Malang",
+      })
+      .returning();
+    mosque = created!;
+  } else {
+    const [corrected] = await db
+      .update(mosquesTable)
+      .set({
+        latitude: -7.9666,
+        longitude: 112.6326,
+        timezone: "Asia/Jakarta",
+      })
+      .where(eq(mosquesTable.id, mosque.id))
+      .returning();
+    mosque = corrected!;
+  }
+
+  const activePrograms = await db
+    .select()
+    .from(programsTable)
+    .where(and(eq(programsTable.mosqueId, mosque.id), eq(programsTable.isActive, true)));
+  if (activePrograms.length === 0) {
+    const today = localNow("Asia/Jakarta").date;
+    const prayer = computePrayerTimes(mosque, today);
+    const subuhStart = shiftTime(prayer.subuh, -80);
+    const subuhCutoff = shiftTime(prayer.subuh, -20);
+    const jumatStart = shiftTime(prayer.dzuhur, -180);
+    const jumatCutoff = shiftTime(prayer.dzuhur, -45);
+    await db.insert(programsTable).values([
+      {
+        mosqueId: mosque.id,
+        programType: "subuh",
+        title: "Sarapan Subuh Al Mukmin",
+        description: "Sarapan untuk jamaah dan warga sekitar setelah salat Subuh.",
+        portionsTarget: 40,
+        dropoffStartTime: subuhStart,
+        dropoffCutoffTime: subuhCutoff,
+        dropoffAnnouncement: `Antar ke dapur masjid sebelum ${subuhCutoff} WIB.`,
+        daysOfWeek: [],
+      },
+      {
+        mosqueId: mosque.id,
+        programType: "jumat",
+        title: "Jumat Berkah Al Mukmin",
+        description: "Makan siang Jumat untuk jamaah dan warga sekitar.",
+        portionsTarget: 100,
+        dropoffStartTime: jumatStart,
+        dropoffCutoffTime: jumatCutoff,
+        dropoffAnnouncement: `Antar ke dapur masjid sebelum ${jumatCutoff} WIB.`,
+        daysOfWeek: [],
+      },
+    ]);
+  }
+  await ensureSessions(mosque, true);
+  logger.info({ mosqueId: mosque.id }, "Malang mosque timezone and upcoming sessions ensured");
 }
 
 /** Keeps the demo lively across restarts: ensures one ticking surplus alert exists. */

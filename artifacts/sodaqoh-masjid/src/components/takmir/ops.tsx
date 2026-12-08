@@ -5,6 +5,7 @@ import {
   useListAdminPledges, getListAdminPledgesQueryKey, useUpdatePledgeStatus, useDeletePledge, useRemindPledge, useRemindAllPending,
   useCreateSurplusAlert, useResolveSurplusAlert, useListSurplusClaims, getListSurplusClaimsQueryKey, useVerifyPickup,
   useListSurplusAlerts, getListSurplusAlertsQueryKey, useListNotificationLogs, getListNotificationLogsQueryKey, useSendWhatsappNotification,
+  useGetAdminDashboard, getGetAdminDashboardQueryKey,
   type ListAdminPledgesScope, type DeliveryStatus, type NotificationLog, type ProgramType, type AdminPledge,
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -44,11 +45,13 @@ function WaLinkButton({ log }: { log: NotificationLog }) {
 }
 
 export function PledgesTab({ mosqueId }: { mosqueId: number }) {
-  const { L, lang, pl } = useI18n();
+  const { L, lang, pl, fmtDate } = useI18n();
   const ops = useOps();
   const [scope, setScope] = useState<ListAdminPledgesScope>("today");
   const params = { mosqueId, scope };
   const { data, isLoading, isError, refetch } = useListAdminPledges(params, { query: { queryKey: getListAdminPledgesQueryKey(params), refetchInterval: 10000 } });
+  const { data: dashboard } = useGetAdminDashboard(mosqueId, { query: { queryKey: getGetAdminDashboardQueryKey(mosqueId), refetchInterval: 10000 } });
+  const localToday = dashboard?.localDate;
   const remindAll = useRemindAllPending();
   const [allLogs, setAllLogs] = useState<NotificationLog[] | null>(null);
 
@@ -69,7 +72,21 @@ export function PledgesTab({ mosqueId }: { mosqueId: number }) {
       {isLoading ? <ListSkeleton n={3} h="h-40" /> : isError ? <ErrorState onRetry={() => refetch()} /> : !data?.length ? (
         <EmptyState icon={<Inbox className="h-6 w-6" />} title={L("No pledges in this view", "Tidak ada donasi di tampilan ini")} />
       ) : (
-        <div className="space-y-3">{data.map((p, i) => <PledgeRow key={p.id} p={p} i={i} />)}</div>
+        <div className="space-y-3">
+          {data.map((p, i) => (
+            <div key={p.id}>
+              {scope === "upcoming" &&
+                (i === 0 || (p.sessionDate > (localToday ?? "") && data[i - 1]?.sessionDate === localToday)) && (
+                <div className="flex items-center gap-2 py-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  <span>{p.sessionDate === localToday ? L("Today", "Hari ini") : L("Upcoming", "Mendatang")}</span>
+                  <span className="h-px flex-1 bg-border" />
+                  <span className="normal-case tracking-normal font-medium">{fmtDate(p.sessionDate)}</span>
+                </div>
+              )}
+              <PledgeRow p={p} i={i} />
+            </div>
+          ))}
+        </div>
       )}
       <Dialog open={!!allLogs} onOpenChange={(o) => !o && setAllLogs(null)}>
         <DialogContent className="max-w-md rounded-3xl max-h-[85dvh] overflow-y-auto">
@@ -110,7 +127,16 @@ function PledgeRow({ p, i }: { p: AdminPledge; i: number }) {
             <div key={st} className="flex items-center">
               <button disabled={upd.isPending || st === p.deliveryStatus}
                 onClick={() => upd.mutate({ pledgeId: p.id, data: { deliveryStatus: st } }, { onSuccess: () => ops.ok(e(st)), onError: ops.fail })}
-                className={cn("h-9 px-3 rounded-full text-xs font-semibold border transition-all", k <= idx ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:border-primary/50")} data-testid={`button-status-${st}-${p.id}`}>
+                className={cn(
+                  "h-9 px-3 rounded-full text-xs font-semibold border transition-all disabled:opacity-100",
+                  k <= idx
+                    ? st === "arrived"
+                      ? "bg-amber-400 text-slate-950 border-amber-400"
+                      : st === "on_the_way"
+                        ? "bg-emerald-500 text-white border-emerald-500"
+                        : "bg-emerald-700 text-white border-emerald-700"
+                    : "border-border text-muted-foreground hover:border-primary/50",
+                )} data-testid={`button-status-${st}-${p.id}`}>
                 {k < idx ? <Check className="h-3.5 w-3.5" /> : e(st)}
               </button>
               {k < 2 && <div className={cn("w-3 h-0.5", k < idx ? "bg-primary" : "bg-border")} />}
