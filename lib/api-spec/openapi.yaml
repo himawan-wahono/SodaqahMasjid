@@ -1,0 +1,1322 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: SodaqohMasjid API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+  - name: mosques
+  - name: sessions
+  - name: surplus
+  - name: impact
+  - name: auth
+  - name: admin
+  - name: notifications
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # ---------------- Public: mosques ----------------
+  /mosques:
+    get:
+      operationId: listMosques
+      tags: [mosques]
+      summary: List mosques with filters and optional distance
+      parameters:
+        - { name: country, in: query, required: false, schema: { type: string } }
+        - { name: city, in: query, required: false, schema: { type: string } }
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: lat, in: query, required: false, schema: { type: number } }
+        - { name: lng, in: query, required: false, schema: { type: number } }
+      responses:
+        "200":
+          description: Mosques
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/MosqueSummary" }
+  /mosques/filters:
+    get:
+      operationId: getMosqueFilters
+      tags: [mosques]
+      summary: Available countries and cities
+      responses:
+        "200":
+          description: Filter options
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MosqueFilters" }
+  /mosques/{mosqueId}:
+    get:
+      operationId: getMosque
+      tags: [mosques]
+      parameters:
+        - { name: mosqueId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Mosque detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MosqueSummary" }
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /mosques/{mosqueId}/programs:
+    get:
+      operationId: listMosquePrograms
+      tags: [sessions]
+      parameters:
+        - { name: mosqueId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Programs including archived ones
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Program" }
+  /sessions:
+    get:
+      operationId: listSessions
+      tags: [sessions]
+      summary: Sessions (upcoming = today and later in mosque-local time, past = history). Optionally filtered by mosque.
+      parameters:
+        - { name: mosqueId, in: query, required: false, schema: { type: integer } }
+        - name: programType
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/ProgramType" }
+        - name: view
+          in: query
+          required: false
+          schema: { type: string, enum: [upcoming, past] }
+      responses:
+        "200":
+          description: Sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Session" }
+  /sessions/{sessionId}:
+    get:
+      operationId: getSession
+      tags: [sessions]
+      parameters:
+        - { name: sessionId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Session with public donor list
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionDetail" }
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /sessions/{sessionId}/pledges:
+    post:
+      operationId: createPledge
+      tags: [sessions]
+      parameters:
+        - { name: sessionId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PledgeInput" }
+      responses:
+        "201":
+          description: Pledge created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PledgeConfirmation" }
+        "400":
+          description: Validation error or pledge closed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  # ---------------- Public: surplus ----------------
+  /surplus:
+    get:
+      operationId: listSurplusAlerts
+      tags: [surplus]
+      parameters:
+        - { name: mosqueId, in: query, required: false, schema: { type: integer } }
+        - name: status
+          in: query
+          required: false
+          schema: { type: string, enum: [active, history, all] }
+      responses:
+        "200":
+          description: Surplus alerts (expired ones are auto-marked)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/SurplusAlert" }
+  /surplus/{alertId}:
+    get:
+      operationId: getSurplusAlert
+      tags: [surplus]
+      parameters:
+        - { name: alertId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Alert
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SurplusAlert" }
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /surplus/{alertId}/claims:
+    post:
+      operationId: claimSurplus
+      tags: [surplus]
+      parameters:
+        - { name: alertId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SurplusClaimInput" }
+      responses:
+        "201":
+          description: Claim ticket
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClaimTicket" }
+        "400":
+          description: Expired / not enough portions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /surplus/{alertId}/broadcast/{lang}:
+    get:
+      operationId: getSurplusBroadcast
+      tags: [surplus]
+      parameters:
+        - { name: alertId, in: path, required: true, schema: { type: integer } }
+        - { name: lang, in: path, required: true, schema: { $ref: "#/components/schemas/Lang" } }
+      responses:
+        "200":
+          description: Ready-to-share WhatsApp message
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BroadcastMessage" }
+
+  # ---------------- Public: impact ----------------
+  /impact/summary:
+    get:
+      operationId: getImpactSummary
+      tags: [impact]
+      parameters:
+        - { name: mosqueId, in: query, required: false, schema: { type: integer } }
+      responses:
+        "200":
+          description: Eco impact summary (global if mosqueId omitted)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImpactSummary" }
+  /impact/breakdown:
+    get:
+      operationId: getImpactBreakdown
+      tags: [impact]
+      parameters:
+        - { name: mosqueId, in: query, required: false, schema: { type: integer } }
+      responses:
+        "200":
+          description: Breakdown by program type and packaging
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImpactBreakdown" }
+  /impact/leaderboard:
+    get:
+      operationId: getImpactLeaderboard
+      tags: [impact]
+      parameters:
+        - { name: mosqueId, in: query, required: false, schema: { type: integer } }
+      responses:
+        "200":
+          description: Top eco donors
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/LeaderboardEntry" }
+  /activity:
+    get:
+      operationId: getRecentActivity
+      tags: [impact]
+      parameters:
+        - { name: mosqueId, in: query, required: false, schema: { type: integer } }
+      responses:
+        "200":
+          description: Recent public activity feed
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ActivityItem" }
+
+  # ---------------- Auth ----------------
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      responses:
+        "200":
+          description: Current user or null
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeResponse" }
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginInput" }
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthUser" }
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /auth/demo-login:
+    post:
+      operationId: demoLogin
+      tags: [auth]
+      summary: One-click demo Takmir login (Masjid Al-Ikhlas owner)
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthUser" }
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+  /auth/register-mosque:
+    post:
+      operationId: registerMosque
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterMosqueInput" }
+      responses:
+        "201":
+          description: Mosque created, user is owner
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthUser" }
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /auth/join-mosque:
+    post:
+      operationId: joinMosque
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/JoinMosqueInput" }
+      responses:
+        "201":
+          description: Joined as staff
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthUser" }
+        "400":
+          description: Invalid invite code
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  # ---------------- Admin (Takmir) ----------------
+  /admin/mosques/{mosqueId}/dashboard:
+    get:
+      operationId: getAdminDashboard
+      tags: [admin]
+      parameters:
+        - { name: mosqueId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Takmir dashboard summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminDashboard" }
+  /admin/pledges:
+    get:
+      operationId: listAdminPledges
+      tags: [admin]
+      parameters:
+        - { name: mosqueId, in: query, required: true, schema: { type: integer } }
+        - name: scope
+          in: query
+          required: false
+          schema: { type: string, enum: [today, upcoming, past, overdue, all] }
+        - { name: sessionId, in: query, required: false, schema: { type: integer } }
+      responses:
+        "200":
+          description: Pledges with private donor contact
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AdminPledge" }
+  /admin/pledges/{pledgeId}:
+    patch:
+      operationId: updatePledgeStatus
+      tags: [admin]
+      parameters:
+        - { name: pledgeId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PledgeStatusUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminPledge" }
+    delete:
+      operationId: deletePledge
+      tags: [admin]
+      parameters:
+        - { name: pledgeId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+  /admin/pledges/{pledgeId}/remind:
+    post:
+      operationId: remindPledge
+      tags: [admin]
+      parameters:
+        - { name: pledgeId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LangInput" }
+      responses:
+        "200":
+          description: Reminder dispatched
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationLog" }
+  /admin/mosques/{mosqueId}/remind-all:
+    post:
+      operationId: remindAllPending
+      tags: [admin]
+      parameters:
+        - { name: mosqueId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LangInput" }
+      responses:
+        "200":
+          description: Reminders dispatched to all pending donors for today and upcoming sessions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RemindAllResult" }
+  /admin/mosques/{mosqueId}/programs:
+    post:
+      operationId: createProgram
+      tags: [admin]
+      parameters:
+        - { name: mosqueId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProgramInput" }
+      responses:
+        "201":
+          description: Created (owner only)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Program" }
+  /admin/programs/{programId}:
+    patch:
+      operationId: updateProgram
+      tags: [admin]
+      parameters:
+        - { name: programId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProgramUpdate" }
+      responses:
+        "200":
+          description: Updated (owner only). Set isActive=false to close.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Program" }
+  /admin/sessions/{sessionId}:
+    patch:
+      operationId: updateSession
+      tags: [admin]
+      parameters:
+        - { name: sessionId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SessionUpdate" }
+      responses:
+        "200":
+          description: Updated (owner only)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+  /admin/mosques/{mosqueId}/settings:
+    get:
+      operationId: getMosqueSettings
+      tags: [admin]
+      parameters:
+        - { name: mosqueId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Full mosque settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MosqueSettings" }
+    patch:
+      operationId: updateMosqueSettings
+      tags: [admin]
+      parameters:
+        - { name: mosqueId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MosqueSettingsUpdate" }
+      responses:
+        "200":
+          description: Updated (owner only)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MosqueSettings" }
+  /admin/mosques/{mosqueId}/invite-code:
+    post:
+      operationId: regenerateInviteCode
+      tags: [admin]
+      parameters:
+        - { name: mosqueId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: New invite code (owner only)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MosqueSettings" }
+  /admin/mosques/{mosqueId}/staff:
+    get:
+      operationId: listStaff
+      tags: [admin]
+      parameters:
+        - { name: mosqueId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Takmir team
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/StaffMember" }
+  /admin/mosques/{mosqueId}/surplus:
+    post:
+      operationId: createSurplusAlert
+      tags: [admin]
+      parameters:
+        - { name: mosqueId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SurplusAlertInput" }
+      responses:
+        "201":
+          description: Alert broadcast
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SurplusAlert" }
+  /admin/surplus/{alertId}/resolve:
+    post:
+      operationId: resolveSurplusAlert
+      tags: [admin]
+      parameters:
+        - { name: alertId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Resolved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SurplusAlert" }
+  /admin/mosques/{mosqueId}/claims:
+    get:
+      operationId: listSurplusClaims
+      tags: [admin]
+      parameters:
+        - { name: mosqueId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Surplus claims for this mosque
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/SurplusClaim" }
+  /admin/mosques/{mosqueId}/verify-pickup:
+    post:
+      operationId: verifyPickup
+      tags: [admin]
+      parameters:
+        - { name: mosqueId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PickupVerifyInput" }
+      responses:
+        "200":
+          description: Claim marked as picked up
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SurplusClaim" }
+        "404":
+          description: Code not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /admin/mosques/{mosqueId}/notifications:
+    get:
+      operationId: listNotificationLogs
+      tags: [admin]
+      parameters:
+        - { name: mosqueId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: WhatsApp automation log
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/NotificationLog" }
+  /notifications/whatsapp:
+    post:
+      operationId: sendWhatsappNotification
+      tags: [notifications]
+      summary: Send (or queue in demo mode) a custom WhatsApp message (Takmir only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WhatsappMessageInput" }
+      responses:
+        "200":
+          description: Logged
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationLog" }
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        code: { type: string }
+    OkResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+    Lang:
+      type: string
+      enum: [en, id]
+    LangInput:
+      type: object
+      properties:
+        lang: { $ref: "#/components/schemas/Lang" }
+    ProgramType:
+      type: string
+      enum: [subuh, jumat, takjil, event]
+    PackagingType:
+      type: string
+      enum: [reusable, biodegradable, plastic]
+    DeliveryStatus:
+      type: string
+      enum: [pledged, on_the_way, arrived]
+    PrayerMethod:
+      type: string
+      enum: [Kemenag, JAKIM, MWL, ISNA, UmmAlQura]
+    RecipientRole:
+      type: string
+      enum: [student, worker, family, other]
+    UserRole:
+      type: string
+      enum: [owner, staff]
+    SessionStatus:
+      type: string
+      enum: [open, full, cutoff_passed, completed]
+    PrayerTimes:
+      type: object
+      required: [date, subuh, dzuhur, maghrib]
+      properties:
+        date: { type: string, description: "YYYY-MM-DD in mosque local time" }
+        subuh: { type: string, description: "HH:MM local" }
+        dzuhur: { type: string }
+        maghrib: { type: string }
+    MosqueSummary:
+      type: object
+      required:
+        - id
+        - slug
+        - name
+        - country
+        - city
+        - address
+        - latitude
+        - longitude
+        - timezone
+        - prayerMethod
+        - isVerified
+        - whatsappGroupName
+        - distanceKm
+        - localDate
+        - localTime
+        - prayerTimes
+        - isRamadan
+        - ramadanDay
+        - ramadanStartDate
+        - totalRamadanDays
+        - upcomingSessionCount
+        - portionsNeeded
+        - activeSurplusCount
+        - hasFreeFoodNow
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        name: { type: string }
+        country: { type: string }
+        city: { type: string }
+        address: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        timezone: { type: string }
+        prayerMethod: { $ref: "#/components/schemas/PrayerMethod" }
+        isVerified: { type: boolean }
+        whatsappGroupName: { type: ["string", "null"] }
+        distanceKm: { type: ["number", "null"] }
+        localDate: { type: string }
+        localTime: { type: string }
+        prayerTimes: { $ref: "#/components/schemas/PrayerTimes" }
+        isRamadan: { type: boolean }
+        ramadanDay: { type: ["integer", "null"] }
+        ramadanStartDate: { type: ["string", "null"] }
+        totalRamadanDays: { type: integer }
+        upcomingSessionCount: { type: integer }
+        portionsNeeded: { type: integer, description: "Remaining portions across today+upcoming open sessions" }
+        activeSurplusCount: { type: integer }
+        hasFreeFoodNow: { type: boolean }
+        nextSession:
+          oneOf:
+            - $ref: "#/components/schemas/Session"
+            - type: "null"
+    MosqueFilters:
+      type: object
+      required: [countries, cities]
+      properties:
+        countries:
+          type: array
+          items: { type: string }
+        cities:
+          type: array
+          items: { $ref: "#/components/schemas/CityOption" }
+    CityOption:
+      type: object
+      required: [city, country]
+      properties:
+        city: { type: string }
+        country: { type: string }
+    Program:
+      type: object
+      required: [id, mosqueId, programType, title, description, isActive, isArchived, portionsTarget, dropoffStartTime, dropoffCutoffTime, dropoffAnnouncement, daysOfWeek, eventDate, eventTime]
+      properties:
+        id: { type: integer }
+        mosqueId: { type: integer }
+        programType: { $ref: "#/components/schemas/ProgramType" }
+        title: { type: string }
+        description: { type: ["string", "null"] }
+        isActive: { type: boolean }
+        isArchived: { type: boolean, description: "True for takjil outside Ramadan window, or closed programs" }
+        portionsTarget: { type: integer }
+        dropoffStartTime: { type: string }
+        dropoffCutoffTime: { type: string }
+        dropoffAnnouncement: { type: string }
+        daysOfWeek:
+          type: array
+          description: "0=Sunday..6=Saturday, for subuh programs"
+          items: { type: integer }
+        eventDate: { type: ["string", "null"] }
+        eventTime: { type: ["string", "null"] }
+    ProgramInput:
+      type: object
+      required: [programType, title, portionsTarget, dropoffStartTime, dropoffCutoffTime, dropoffAnnouncement]
+      properties:
+        programType: { $ref: "#/components/schemas/ProgramType" }
+        title: { type: string, minLength: 1 }
+        description: { type: string }
+        portionsTarget: { type: integer, minimum: 1 }
+        dropoffStartTime: { type: string }
+        dropoffCutoffTime: { type: string }
+        dropoffAnnouncement: { type: string }
+        daysOfWeek:
+          type: array
+          items: { type: integer }
+        eventDate: { type: string }
+        eventTime: { type: string }
+    ProgramUpdate:
+      type: object
+      properties:
+        title: { type: string, minLength: 1 }
+        description: { type: string }
+        isActive: { type: boolean }
+        portionsTarget: { type: integer, minimum: 1 }
+        dropoffStartTime: { type: string }
+        dropoffCutoffTime: { type: string }
+        dropoffAnnouncement: { type: string }
+        daysOfWeek:
+          type: array
+          items: { type: integer }
+        eventDate: { type: string }
+        eventTime: { type: string }
+    Session:
+      type: object
+      required:
+        - id
+        - mosqueId
+        - mosqueName
+        - mosqueCity
+        - timezone
+        - programId
+        - programType
+        - title
+        - date
+        - serviceTime
+        - dropoffStartTime
+        - dropoffCutoffTime
+        - dropoffAnnouncement
+        - portionsTarget
+        - portionsPledged
+        - portionsRemaining
+        - pledgeCount
+        - status
+        - isToday
+        - isPast
+        - canPledge
+        - ramadanDay
+      properties:
+        id: { type: integer }
+        mosqueId: { type: integer }
+        mosqueName: { type: string }
+        mosqueCity: { type: string }
+        timezone: { type: string }
+        programId: { type: integer }
+        programType: { $ref: "#/components/schemas/ProgramType" }
+        title: { type: string }
+        date: { type: string }
+        serviceTime: { type: string, description: "Linked prayer/event time HH:MM local" }
+        dropoffStartTime: { type: string }
+        dropoffCutoffTime: { type: string }
+        dropoffAnnouncement: { type: string }
+        portionsTarget: { type: integer }
+        portionsPledged: { type: integer }
+        portionsRemaining: { type: integer }
+        pledgeCount: { type: integer }
+        status: { $ref: "#/components/schemas/SessionStatus" }
+        isToday: { type: boolean }
+        isPast: { type: boolean }
+        canPledge: { type: boolean }
+        ramadanDay: { type: ["integer", "null"] }
+    SessionDetail:
+      allOf:
+        - $ref: "#/components/schemas/Session"
+        - type: object
+          required: [donors, mosqueAddress, nextOpenSessionId]
+          properties:
+            mosqueAddress: { type: string }
+            nextOpenSessionId: { type: ["integer", "null"] }
+            donors:
+              type: array
+              items: { $ref: "#/components/schemas/PublicPledge" }
+    SessionUpdate:
+      type: object
+      properties:
+        portionsTarget: { type: integer, minimum: 1 }
+        dropoffStartTime: { type: string }
+        dropoffCutoffTime: { type: string }
+        dropoffAnnouncement: { type: string }
+    PublicPledge:
+      type: object
+      required: [id, sessionId, donorDisplayName, isAnonymous, menuItem, portions, packagingType, ecoPoints, deliveryStatus, createdAt]
+      properties:
+        id: { type: integer }
+        sessionId: { type: integer }
+        donorDisplayName: { type: ["string", "null"], description: "null when anonymous" }
+        isAnonymous: { type: boolean }
+        menuItem: { type: string }
+        portions: { type: integer }
+        packagingType: { $ref: "#/components/schemas/PackagingType" }
+        ecoPoints: { type: integer }
+        deliveryStatus: { $ref: "#/components/schemas/DeliveryStatus" }
+        createdAt: { type: string, format: date-time }
+    PledgeInput:
+      type: object
+      required: [donorName, isAnonymous, donorWhatsapp, whatsappOptIn, menuItem, portions, packagingType]
+      properties:
+        donorName: { type: string, minLength: 1 }
+        isAnonymous: { type: boolean }
+        donorWhatsapp: { type: string, description: "Digits with country code, e.g. 6281234567890" }
+        whatsappOptIn: { type: boolean }
+        menuItem: { type: string, minLength: 1 }
+        portions: { type: integer, minimum: 1, maximum: 500 }
+        packagingType: { $ref: "#/components/schemas/PackagingType" }
+        notes: { type: string }
+        lang: { $ref: "#/components/schemas/Lang" }
+    PledgeConfirmation:
+      type: object
+      required: [pledge, ecoPoints, badge, dropoff, notificationStatus]
+      properties:
+        pledge: { $ref: "#/components/schemas/PublicPledge" }
+        ecoPoints: { type: integer }
+        badge:
+          type: ["string", "null"]
+          enum: [zero_waste_champion, eco_friend, null]
+        dropoff: { $ref: "#/components/schemas/DropoffInstruction" }
+        notificationStatus:
+          type: ["string", "null"]
+          enum: [sent, queued_demo, failed, null]
+    DropoffInstruction:
+      type: object
+      required: [mosqueName, mosqueAddress, date, dropoffStartTime, dropoffCutoffTime, announcement, timezone]
+      properties:
+        mosqueName: { type: string }
+        mosqueAddress: { type: string }
+        date: { type: string }
+        dropoffStartTime: { type: string }
+        dropoffCutoffTime: { type: string }
+        announcement: { type: string }
+        timezone: { type: string }
+    AdminPledge:
+      type: object
+      required: [id, sessionId, sessionTitle, sessionDate, programType, dropoffCutoffTime, donorName, isAnonymous, donorWhatsapp, whatsappOptIn, menuItem, portions, packagingType, ecoPoints, deliveryStatus, notes, isOverdue, waLink, createdAt, lastRemindedAt]
+      properties:
+        id: { type: integer }
+        sessionId: { type: integer }
+        sessionTitle: { type: string }
+        sessionDate: { type: string }
+        programType: { $ref: "#/components/schemas/ProgramType" }
+        dropoffCutoffTime: { type: string }
+        donorName: { type: string }
+        isAnonymous: { type: boolean }
+        donorWhatsapp: { type: string }
+        whatsappOptIn: { type: boolean }
+        menuItem: { type: string }
+        portions: { type: integer }
+        packagingType: { $ref: "#/components/schemas/PackagingType" }
+        ecoPoints: { type: integer }
+        deliveryStatus: { $ref: "#/components/schemas/DeliveryStatus" }
+        notes: { type: ["string", "null"] }
+        isOverdue: { type: boolean }
+        waLink: { type: string, description: "wa.me link to contact donor" }
+        createdAt: { type: string, format: date-time }
+        lastRemindedAt: { type: ["string", "null"], format: date-time }
+    PledgeStatusUpdate:
+      type: object
+      required: [deliveryStatus]
+      properties:
+        deliveryStatus: { $ref: "#/components/schemas/DeliveryStatus" }
+    RemindAllResult:
+      type: object
+      required: [count, logs]
+      properties:
+        count: { type: integer }
+        logs:
+          type: array
+          items: { $ref: "#/components/schemas/NotificationLog" }
+    SurplusAlert:
+      type: object
+      required: [id, mosqueId, mosqueName, mosqueCity, mosqueAddress, timezone, programType, itemName, pickupGate, portionsTotal, portionsRemaining, notes, status, expiresAt, createdAt, resolvedAt, claimCount]
+      properties:
+        id: { type: integer }
+        mosqueId: { type: integer }
+        mosqueName: { type: string }
+        mosqueCity: { type: string }
+        mosqueAddress: { type: string }
+        timezone: { type: string }
+        programType: { $ref: "#/components/schemas/ProgramType" }
+        itemName: { type: string }
+        pickupGate: { type: string }
+        portionsTotal: { type: integer }
+        portionsRemaining: { type: integer }
+        notes: { type: ["string", "null"] }
+        status:
+          type: string
+          enum: [active, expired, resolved]
+        expiresAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        resolvedAt: { type: ["string", "null"], format: date-time }
+        claimCount: { type: integer }
+    SurplusAlertInput:
+      type: object
+      required: [programType, itemName, pickupGate, portionsTotal, durationMinutes]
+      properties:
+        programType: { $ref: "#/components/schemas/ProgramType" }
+        itemName: { type: string, minLength: 1 }
+        pickupGate: { type: string, minLength: 1 }
+        portionsTotal: { type: integer, minimum: 1 }
+        durationMinutes: { type: integer, minimum: 5, maximum: 240 }
+        notes: { type: string }
+        lang: { $ref: "#/components/schemas/Lang" }
+    SurplusClaimInput:
+      type: object
+      required: [claimantName, role, portions]
+      properties:
+        claimantName: { type: string, minLength: 1 }
+        role: { $ref: "#/components/schemas/RecipientRole" }
+        portions: { type: integer, minimum: 1, maximum: 3 }
+    ClaimTicket:
+      type: object
+      required: [id, pickupCode, claimantName, role, portions, alert]
+      properties:
+        id: { type: integer }
+        pickupCode: { type: string, description: "e.g. SM-204 (display with #)" }
+        claimantName: { type: string }
+        role: { $ref: "#/components/schemas/RecipientRole" }
+        portions: { type: integer }
+        alert: { $ref: "#/components/schemas/SurplusAlert" }
+    SurplusClaim:
+      type: object
+      required: [id, alertId, itemName, pickupCode, claimantName, role, portions, status, createdAt, pickedUpAt]
+      properties:
+        id: { type: integer }
+        alertId: { type: integer }
+        itemName: { type: string }
+        pickupCode: { type: string }
+        claimantName: { type: string }
+        role: { $ref: "#/components/schemas/RecipientRole" }
+        portions: { type: integer }
+        status:
+          type: string
+          enum: [pending, picked_up]
+        createdAt: { type: string, format: date-time }
+        pickedUpAt: { type: ["string", "null"], format: date-time }
+    PickupVerifyInput:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, minLength: 1 }
+    BroadcastMessage:
+      type: object
+      required: [message, waShareLink]
+      properties:
+        message: { type: string }
+        waShareLink: { type: string }
+    ImpactSummary:
+      type: object
+      required: [scope, totalPortions, plasticsSaved, foodWastePreventedKg, co2ReducedKg, zeroWasteRate, totalEcoPoints, surplusPortionsRescued, totalPledges, mosqueCount]
+      properties:
+        scope:
+          type: string
+          enum: [mosque, global]
+        totalPortions: { type: integer }
+        plasticsSaved: { type: integer }
+        foodWastePreventedKg: { type: number }
+        co2ReducedKg: { type: number }
+        zeroWasteRate: { type: number }
+        totalEcoPoints: { type: integer }
+        surplusPortionsRescued: { type: integer }
+        totalPledges: { type: integer }
+        mosqueCount: { type: integer }
+    ImpactBreakdown:
+      type: object
+      required: [byProgramType, byPackaging]
+      properties:
+        byProgramType:
+          type: array
+          items: { $ref: "#/components/schemas/ProgramTypeStat" }
+        byPackaging:
+          type: array
+          items: { $ref: "#/components/schemas/PackagingStat" }
+    ProgramTypeStat:
+      type: object
+      required: [programType, portions, pledges]
+      properties:
+        programType: { $ref: "#/components/schemas/ProgramType" }
+        portions: { type: integer }
+        pledges: { type: integer }
+    PackagingStat:
+      type: object
+      required: [packagingType, portions, pledges]
+      properties:
+        packagingType: { $ref: "#/components/schemas/PackagingType" }
+        portions: { type: integer }
+        pledges: { type: integer }
+    LeaderboardEntry:
+      type: object
+      required: [rank, donorDisplayName, isAnonymous, pledgeCount, portions, ecoPoints, badges]
+      properties:
+        rank: { type: integer }
+        donorDisplayName: { type: ["string", "null"] }
+        isAnonymous: { type: boolean }
+        pledgeCount: { type: integer }
+        portions: { type: integer }
+        ecoPoints: { type: integer }
+        badges:
+          type: array
+          items:
+            type: string
+            enum: [zero_waste_champion, eco_friend, generous_giver, regular_donor]
+    ActivityItem:
+      type: object
+      required: [id, kind, mosqueName, actorDisplayName, isAnonymous, itemName, portions, packagingType, programType, createdAt]
+      properties:
+        id: { type: string }
+        kind:
+          type: string
+          enum: [pledge, claim, surplus]
+        mosqueName: { type: string }
+        actorDisplayName: { type: ["string", "null"] }
+        isAnonymous: { type: boolean }
+        itemName: { type: string }
+        portions: { type: integer }
+        packagingType:
+          oneOf:
+            - $ref: "#/components/schemas/PackagingType"
+            - type: "null"
+        programType: { $ref: "#/components/schemas/ProgramType" }
+        createdAt: { type: string, format: date-time }
+    AuthUser:
+      type: object
+      required: [id, name, email, whatsapp, role, mosqueId, mosqueName]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        whatsapp: { type: ["string", "null"] }
+        role: { $ref: "#/components/schemas/UserRole" }
+        mosqueId: { type: integer }
+        mosqueName: { type: string }
+    MeResponse:
+      type: object
+      required: [user]
+      properties:
+        user:
+          oneOf:
+            - $ref: "#/components/schemas/AuthUser"
+            - type: "null"
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, minLength: 1 }
+        password: { type: string, minLength: 1 }
+    MosqueProfileInput:
+      type: object
+      required: [name, country, city, address, latitude, longitude, timezone, prayerMethod]
+      properties:
+        name: { type: string, minLength: 1 }
+        country: { type: string, minLength: 1 }
+        city: { type: string, minLength: 1 }
+        address: { type: string, minLength: 1 }
+        latitude: { type: number }
+        longitude: { type: number }
+        timezone: { type: string, minLength: 1 }
+        prayerMethod: { $ref: "#/components/schemas/PrayerMethod" }
+    RegisterMosqueInput:
+      type: object
+      required: [name, email, password, mosque]
+      properties:
+        name: { type: string, minLength: 1 }
+        email: { type: string, minLength: 3 }
+        password: { type: string, minLength: 6 }
+        whatsapp: { type: string }
+        mosque: { $ref: "#/components/schemas/MosqueProfileInput" }
+    JoinMosqueInput:
+      type: object
+      required: [name, email, password, inviteCode]
+      properties:
+        name: { type: string, minLength: 1 }
+        email: { type: string, minLength: 3 }
+        password: { type: string, minLength: 6 }
+        whatsapp: { type: string }
+        inviteCode: { type: string, minLength: 1 }
+    MosqueSettings:
+      type: object
+      required: [id, slug, name, country, city, address, latitude, longitude, timezone, prayerMethod, subuhOverride, dzuhurOverride, maghribOverride, ramadanStartDate, donationStartDate, takjilStartRamadanDay, totalRamadanDays, inviteCode, isVerified, whatsappWebhookUrl, whatsappGroupName, whatsappMode, prayerTimes]
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        name: { type: string }
+        country: { type: string }
+        city: { type: string }
+        address: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        timezone: { type: string }
+        prayerMethod: { $ref: "#/components/schemas/PrayerMethod" }
+        subuhOverride: { type: ["string", "null"] }
+        dzuhurOverride: { type: ["string", "null"] }
+        maghribOverride: { type: ["string", "null"] }
+        ramadanStartDate: { type: ["string", "null"] }
+        donationStartDate: { type: ["string", "null"] }
+        takjilStartRamadanDay: { type: integer }
+        totalRamadanDays: { type: integer }
+        inviteCode: { type: ["string", "null"], description: "null for staff (owner-only visibility)" }
+        isVerified: { type: boolean }
+        whatsappWebhookUrl: { type: ["string", "null"] }
+        whatsappGroupName: { type: ["string", "null"] }
+        whatsappMode:
+          type: string
+          enum: [live, demo]
+        prayerTimes: { $ref: "#/components/schemas/PrayerTimes" }
+    MosqueSettingsUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        country: { type: string }
+        city: { type: string }
+        address: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        timezone: { type: string }
+        prayerMethod: { $ref: "#/components/schemas/PrayerMethod" }
+        subuhOverride: { type: ["string", "null"] }
+        dzuhurOverride: { type: ["string", "null"] }
+        maghribOverride: { type: ["string", "null"] }
+        ramadanStartDate: { type: ["string", "null"] }
+        donationStartDate: { type: ["string", "null"] }
+        takjilStartRamadanDay: { type: integer, minimum: 1, maximum: 30 }
+        totalRamadanDays: { type: integer, minimum: 29, maximum: 30 }
+        whatsappWebhookUrl: { type: ["string", "null"] }
+        whatsappGroupName: { type: ["string", "null"] }
+    AdminDashboard:
+      type: object
+      required: [mosque, localDate, localTime, todaySessions, upcomingSessionCount, pendingPledges, onTheWayPledges, arrivedToday, overduePledges, portionsTargetToday, portionsPledgedToday, activeAlerts, pendingClaims, notificationsToday, whatsappMode]
+      properties:
+        mosque: { $ref: "#/components/schemas/MosqueSettings" }
+        localDate: { type: string }
+        localTime: { type: string }
+        todaySessions:
+          type: array
+          items: { $ref: "#/components/schemas/Session" }
+        upcomingSessionCount: { type: integer }
+        pendingPledges: { type: integer }
+        onTheWayPledges: { type: integer }
+        arrivedToday: { type: integer }
+        overduePledges: { type: integer }
+        portionsTargetToday: { type: integer }
+        portionsPledgedToday: { type: integer }
+        activeAlerts:
+          type: array
+          items: { $ref: "#/components/schemas/SurplusAlert" }
+        pendingClaims: { type: integer }
+        notificationsToday: { type: integer }
+        whatsappMode:
+          type: string
+          enum: [live, demo]
+    StaffMember:
+      type: object
+      required: [id, name, email, role, whatsapp]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        role: { $ref: "#/components/schemas/UserRole" }
+        whatsapp: { type: ["string", "null"] }
+    NotificationLog:
+      type: object
+      required: [id, mosqueId, pledgeId, type, recipientName, recipientPhoneMasked, messageBody, status, waLink, createdAt]
+      properties:
+        id: { type: integer }
+        mosqueId: { type: integer }
+        pledgeId: { type: ["integer", "null"] }
+        type:
+          type: string
+          enum: [pledge_confirmation, reminder, auto_reminder, surplus_broadcast, custom]
+        recipientName: { type: string }
+        recipientPhoneMasked: { type: string }
+        messageBody: { type: string }
+        status:
+          type: string
+          enum: [sent, queued_demo, failed]
+        waLink: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+    WhatsappMessageInput:
+      type: object
+      required: [mosqueId, recipientName, phone, message]
+      properties:
+        mosqueId: { type: integer }
+        recipientName: { type: string, minLength: 1 }
+        phone: { type: string, minLength: 5 }
+        message: { type: string, minLength: 1 }
+        pledgeId: { type: integer }

@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "SodaqohMasjid"
+description = "A bilingual (EN/ID) mobile-first zero-waste mosque food sadaqah coordination platform. Donors browse mosques worldwide, see prayer-time-linked programs (Sedekah Subuh, Jumat, Takjil Ramadan, special events), pledge food portions without an account, and claim surplus food rescue alerts. Takmir (mosque admins) log in to manage programs, pledges, surplus alerts, and WhatsApp reminders. Includes an Eco Impact dashboard."
+version = "1.0.0"
+id = "artifacts/sodaqoh-masjid"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20747
+
+[services.development]
+run = "pnpm --filter @workspace/sodaqoh-masjid run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/sodaqoh-masjid", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/sodaqoh-masjid/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20747"
+BASE_PATH = "/"
