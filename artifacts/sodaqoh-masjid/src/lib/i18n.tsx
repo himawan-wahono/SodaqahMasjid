@@ -26,8 +26,8 @@ const ENUMS: Record<string, [string, string]> = {
   worker: ["Worker", "Pekerja"],
   family: ["Family", "Keluarga"],
   other: ["Other", "Lainnya"],
-  owner: ["Ketua Takmir", "Ketua Takmir"],
-  staff: ["Panitia", "Panitia"],
+  owner: ["Committee Chair", "Ketua Takmir"],
+  staff: ["Committee Member", "Panitia / Relawan"],
   // badges
   zero_waste_champion: ["Zero-Waste Champion", "Juara Nol Sampah"],
   eco_friend: ["Eco Friend", "Sahabat Lingkungan"],

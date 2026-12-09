@@ -98,7 +98,7 @@ export function PledgeDialog({ session, onClose }: { session: Session | null; on
                     <div className="h-9 px-3 rounded-md border border-input bg-muted flex items-center text-sm font-semibold tnum">+{cc || "··"}</div>
                     <Input inputMode="tel" value={phone} onChange={(x) => setPhone(x.target.value)} placeholder={cc ? "81234567890" : "6281234567890"} data-testid="input-whatsapp" />
                   </div>
-                  <p className="text-xs text-muted-foreground flex items-center gap-1"><ShieldCheck className="h-3 w-3" />{L(cc ? "Enter the number without the country code. Only the Takmir sees it." : "Include country code. Only the Takmir sees this number.", cc ? "Masukkan nomor tanpa kode negara. Hanya Takmir yang dapat melihat nomor ini." : "Sertakan kode negara. Hanya Takmir yang dapat melihat nomor ini.")}</p>
+                  <p className="text-xs text-muted-foreground flex items-center gap-1"><ShieldCheck className="h-3 w-3" />{L(cc ? "Enter the number without the country code. Only the Mosque Committee sees it." : "Include country code. Only the Mosque Committee sees this number.", cc ? "Masukkan nomor tanpa kode negara. Hanya Takmir yang dapat melihat nomor ini." : "Sertakan kode negara. Hanya Takmir yang dapat melihat nomor ini.")}</p>
                 </div>
                 <label className="flex items-center gap-2 text-sm cursor-pointer">
                   <Checkbox checked={optIn} onCheckedChange={(v) => setOptIn(v === true)} data-testid="checkbox-optin" />

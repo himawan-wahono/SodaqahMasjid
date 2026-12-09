@@ -41,7 +41,7 @@ function AuthScreen() {
     <div className="grid lg:grid-cols-[1fr_1.1fr] gap-8 items-start">
       <div className="rounded-[2rem] golden girih text-primary-foreground p-8 sm:p-10 lg:sticky lg:top-24 rise">
         <KeyRound className="h-8 w-8 text-[hsl(40_95%_72%)]" />
-        <h1 className="font-display text-4xl sm:text-5xl font-semibold mt-6 leading-[1.05]">{L("The Takmir's back office.", "Ruang kerja Takmir.")}</h1>
+        <h1 className="font-display text-4xl sm:text-5xl font-semibold mt-6 leading-[1.05]">{L("Mosque Committee Portal", "Portal Takmir")}</h1>
         <p className="mt-4 text-primary-foreground/80">{L("Track every tray from pledge to plate, nudge late donors on WhatsApp, and broadcast surplus before it goes cold.", "Pantau setiap nampan dari janji hingga tiba, ingatkan donatur via WhatsApp, dan siarkan surplus sebelum dingin.")}</p>
         <ul className="mt-8 space-y-2 text-sm">
           {[L("Live drop-off tracker with overdue alerts", "Pelacak antar langsung dengan peringatan terlambat"), L("One-click WhatsApp reminders", "Pengingat WhatsApp sekali klik"), L("Pickup code verification at the gate", "Verifikasi kode ambil di gerbang")].map((x) => (
@@ -50,7 +50,7 @@ function AuthScreen() {
         </ul>
       </div>
       <div>
-        <Segmented value={mode} onChange={setMode} className="mb-5" options={[{ value: "login", label: L("Sign in", "Masuk") }, { value: "register", label: L("Register mosque", "Daftar masjid") }, { value: "join", label: L("Join mosque", "Gabung") }]} />
+        <Segmented value={mode} onChange={setMode} className="mb-5" options={[{ value: "login", label: L("Sign in", "Masuk") }, { value: "register", label: L("Register mosque", "Daftar masjid") }, { value: "join", label: L("Join as Organizing Committee", "Gabung sebagai Panitia") }]} />
         <motion.div key={mode} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }}>
           {mode === "login" ? <LoginCard /> : mode === "register" ? <RegisterCard /> : <JoinCard />}
         </motion.div>
@@ -81,7 +81,7 @@ function LoginCard() {
       <button onClick={() => demo.mutate(undefined, { onSuccess: (u) => after.ok(u.name), onError: after.fail })} disabled={demo.isPending}
         className="w-full rounded-2xl border-2 border-accent/50 bg-accent/10 p-4 text-left flex items-center gap-4 hover:bg-accent/15 transition-colors" data-testid="button-demo-login">
         <div className="h-11 w-11 rounded-xl bg-accent text-accent-foreground flex items-center justify-center"><Sparkles className="h-5 w-5" /></div>
-        <div className="flex-1"><div className="font-semibold">{L("Demo Takmir Login (Masjid Al-Ikhlas)", "Login Demo Takmir (Masjid Al-Ikhlas)")}</div><div className="text-xs text-muted-foreground">{L("One click, no password — explore the full dashboard", "Sekali klik tanpa kata sandi — jelajahi dasbor lengkap")}</div></div>
+        <div className="flex-1"><div className="font-semibold">{L("Demo Committee Login (Masjid Al-Ikhlas)", "Login Demo Takmir (Masjid Al-Ikhlas)")}</div><div className="text-xs text-muted-foreground">{L("One click, no password — explore the full dashboard", "Sekali klik tanpa kata sandi — jelajahi dasbor lengkap")}</div></div>
         <LogIn className="h-5 w-5 text-accent" />
       </button>
       <div className="flex items-center gap-3 text-xs text-muted-foreground"><div className="h-px bg-border flex-1" />{L("or with email", "atau dengan email")}<div className="h-px bg-border flex-1" /></div>
@@ -123,7 +123,7 @@ function RegisterCard() {
   return (
     <form onSubmit={submit} className="rounded-3xl bg-card border border-card-border p-6 sm:p-8 space-y-6">
       <div>
-        <div className="flex items-center gap-2 font-display text-xl font-semibold mb-3"><UserPlus className="h-5 w-5 text-accent" />{L("Ketua Takmir account", "Akun Ketua Takmir")}</div>
+        <div className="flex items-center gap-2 font-display text-xl font-semibold mb-3"><UserPlus className="h-5 w-5 text-accent" />{L("Committee Chair account", "Akun Ketua Takmir")}</div>
         <div className="grid sm:grid-cols-2 gap-3">
           <Field label={L("Your name", "Nama Anda")}><Input required value={f.name} onChange={set("name")} data-testid="input-reg-name" /></Field>
           <Field label="WhatsApp"><Input value={f.whatsapp} onChange={set("whatsapp")} placeholder="6281234567890" data-testid="input-reg-whatsapp" /></Field>
@@ -161,8 +161,8 @@ function JoinCard() {
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   return (
     <form onSubmit={(e) => { e.preventDefault(); join.mutate({ data: { ...f, whatsapp: f.whatsapp || undefined, inviteCode: f.inviteCode.trim() } }, { onSuccess: (u) => after.ok(u.name), onError: after.fail }); }} className="rounded-3xl bg-card border border-card-border p-6 sm:p-8 space-y-4">
-      <div className="font-display text-xl font-semibold">{L("Join as Panitia", "Gabung sebagai Panitia")}</div>
-      <p className="text-sm text-muted-foreground -mt-2">{L("Ask your Ketua Takmir for the mosque's invite code.", "Minta kode undangan dari Ketua Takmir.")}</p>
+      <div className="font-display text-xl font-semibold">{L("Join as Organizing Committee", "Gabung sebagai Panitia")}</div>
+      <p className="text-sm text-muted-foreground -mt-2">{L("Ask your Committee Chair for the mosque's invite code.", "Minta kode undangan dari Ketua Takmir.")}</p>
       <Field label={L("Invite code", "Kode undangan")}><Input required value={f.inviteCode} onChange={set("inviteCode")} className="font-mono uppercase tracking-widest text-lg h-12" data-testid="input-invite-code" /></Field>
       <div className="grid sm:grid-cols-2 gap-3">
         <Field label={L("Your name", "Nama Anda")}><Input required value={f.name} onChange={set("name")} data-testid="input-join-name" /></Field>

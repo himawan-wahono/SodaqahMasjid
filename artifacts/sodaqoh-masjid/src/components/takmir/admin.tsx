@@ -23,14 +23,14 @@ function useOps() {
   const { L } = useI18n();
   const refresh = useRefreshAll();
   return {
-    fail: (err: unknown) => toast({ title: isForbidden(err) ? L("Owner only", "Hanya Ketua Takmir") : L("Action failed", "Aksi gagal"), description: errMsg(err), variant: "destructive" }),
+    fail: (err: unknown) => toast({ title: isForbidden(err) ? L("Committee Chair only", "Hanya Ketua Takmir") : L("Action failed", "Aksi gagal"), description: errMsg(err), variant: "destructive" }),
     ok: (title: string) => { toast({ title }); refresh(); },
   };
 }
 
 function ReadOnlyNote() {
   const { L } = useI18n();
-  return <div className="flex items-center gap-2 rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground mb-4"><Lock className="h-4 w-4" />{L("Read-only: only the Ketua Takmir (owner) can edit this.", "Hanya baca: hanya Ketua Takmir yang dapat mengubah.")}</div>;
+  return <div className="flex items-center gap-2 rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground mb-4"><Lock className="h-4 w-4" />{L("Read-only: only the Committee Chair can edit this.", "Hanya baca: hanya Ketua Takmir yang dapat mengubah.")}</div>;
 }
 
 const DAYS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -245,7 +245,7 @@ export function SettingsTab({ mosqueId, isOwner }: { mosqueId: number; isOwner: 
                 <Button variant="outline" className="flex-1 rounded-full" disabled={regen.isPending || !isOwner} onClick={() => regen.mutate({ mosqueId }, { onSuccess: () => ops.ok(L("New invite code generated", "Kode baru dibuat")), onError: ops.fail })} data-testid="button-regen-invite"><RefreshCw className={cn("h-4 w-4 mr-1.5", regen.isPending && "animate-spin")} />{L("Regenerate", "Buat ulang")}</Button>
               </div>
             </>
-          ) : <p className="text-sm text-muted-foreground">{L("Only the Ketua Takmir can see the invite code.", "Hanya Ketua Takmir yang dapat melihat kode undangan.")}</p>}
+          ) : <p className="text-sm text-muted-foreground">{L("Only the Committee Chair can see the invite code.", "Hanya Ketua Takmir yang dapat melihat kode undangan.")}</p>}
         </Panel>
         <Panel title={L("Team", "Tim")} icon={<Users className="h-5 w-5 text-accent" />}>
           {staff.isLoading ? <ListSkeleton n={1} h="h-20" /> : (

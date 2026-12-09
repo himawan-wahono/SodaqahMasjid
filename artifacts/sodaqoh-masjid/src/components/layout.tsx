@@ -48,7 +48,7 @@ function useNav() {
     { href: "/programs", label: L("Programs", "Program"), icon: CalendarHeart, match: (p: string) => p.startsWith("/programs") || p.startsWith("/sessions") },
     { href: "/surplus", label: L("Surplus Rescue", "Selamatkan Surplus"), short: L("Rescue", "Surplus"), icon: Soup, match: (p: string) => p.startsWith("/surplus") },
     { href: "/impact", label: L("Eco Impact", "Dampak Eco"), short: L("Impact", "Dampak"), icon: Sprout, match: (p: string) => p.startsWith("/impact") },
-    { href: "/takmir", label: L("Takmir", "Takmir"), icon: KeyRound, match: (p: string) => p.startsWith("/takmir") },
+    { href: "/takmir", label: L("Mosque Committee", "Takmir"), short: L("Committee", "Takmir"), icon: KeyRound, match: (p: string) => p.startsWith("/takmir") },
   ];
 }
 
