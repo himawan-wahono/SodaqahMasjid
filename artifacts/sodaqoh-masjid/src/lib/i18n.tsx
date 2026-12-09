@@ -4,9 +4,9 @@ export type LangCode = "en" | "id";
 
 const ENUMS: Record<string, [string, string]> = {
   // program types
-  subuh: ["Sedekah Subuh", "Sedekah Subuh"],
-  jumat: ["Sedekah Jumat", "Sedekah Jumat"],
-  takjil: ["Takjil Ramadan", "Takjil Ramadan"],
+  subuh: ["Dawn Meal (Subuh)", "Sedekah Subuh"],
+  jumat: ["Friday Meals (Jumat)", "Sedekah Jumat"],
+  takjil: ["Ramadan Iftar (Takjil)", "Takjil Ramadan"],
   event: ["Special Event", "Acara Khusus"],
   // packaging
   reusable: ["Reusable / Mosque Plates", "Wadah Pakai Ulang / Piring Masjid"],

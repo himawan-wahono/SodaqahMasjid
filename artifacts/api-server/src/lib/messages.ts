@@ -8,9 +8,9 @@ export function normLang(v: unknown): Lang {
 
 const PROGRAM_LABELS: Record<Lang, Record<string, string>> = {
   en: {
-    subuh: "Sedekah Subuh",
-    jumat: "Sedekah Jumat",
-    takjil: "Takjil Ramadan",
+    subuh: "Dawn Meal (Subuh)",
+    jumat: "Friday Meals (Jumat)",
+    takjil: "Ramadan Iftar (Takjil)",
     event: "Special Event",
   },
   id: {

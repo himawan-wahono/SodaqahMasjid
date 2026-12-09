@@ -53,7 +53,7 @@ export default function MosquesPage() {
         <div className="relative max-w-xl">
           <div className="text-[11px] uppercase tracking-[0.25em] text-[hsl(40_95%_72%)] font-semibold">{L("The mosque kitchen noticeboard", "Papan informasi dapur masjid")}</div>
           <h1 className="font-display text-4xl sm:text-6xl font-semibold leading-[1.02] mt-3">{L("Feed the jamaah.", "Jamu para jamaah.")}<br /><span className="italic text-[hsl(40_95%_75%)]">{L("Waste nothing.", "Tanpa sisa.")}</span></h1>
-          <p className="mt-4 text-primary-foreground/80 max-w-md">{L("Pledge a tray for Subuh, Jumat or Takjil in twenty seconds — and catch leftovers before they go cold.", "Janjikan satu nampan untuk Subuh, Jumat atau Takjil dalam dua puluh detik — dan selamatkan sisa makanan sebelum dingin.")}</p>
+          <p className="mt-4 text-primary-foreground/80 max-w-md">{L("Pledge a tray for Dawn Meal (Subuh), Friday Meals (Jumat), Ramadan Iftar (Takjil), or a Special Event in twenty seconds — and catch leftovers before they go cold.", "Janjikan satu nampan untuk Sedekah Subuh, Sedekah Jumat, Takjil Ramadan, atau Acara Khusus dalam dua puluh detik — dan selamatkan sisa makanan sebelum dingin.")}</p>
         </div>
       </section>
 
